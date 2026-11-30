@@ -120,7 +120,7 @@ manager at a time:
 | `filters.excludeAuthors`, `filters.onlyAuthors` | `filters.authors.exclude`, `filters.authors.only` |
 | `filters.requireLabels`, `filters.excludeLabels` | `filters.labels.require`, `filters.labels.exclude`; set `exclude: ["review:stop"]` to keep this plugin's default |
 | `review.taskConfig` | `taskConfig` |
-| `review.template` | `review.engine`: `generic` or `thurview` |
+| `review.template` | dropped: every review Task runs the thurstack review skill |
 | `review.output` | `review.post`: `post` is `true`, `report` is `false` |
 | `review.approveAt`, `review.guidance` | the same |
 | `dispatch.by` | the same |
@@ -141,7 +141,7 @@ The source above becomes:
                 "deletedAuthors": false, "staleAfterDays": 14,
                 "labels": {"exclude": ["review:stop"]}},
     "taskConfig": "review-gitlab",
-    "review": {"engine": "thurview", "approveAt": 5},
+    "review": {"approveAt": 5},
     "capacity": {"maxActive": 5}
   }
 }
@@ -152,6 +152,7 @@ thurstack keeps its own design where it differs:
 - A filter decides only whether a change gets a `Review`. A label added later does not stop a
   running review; delete its Task to stop it.
 - A `Review` retires as soon as its change merges or closes. `retention.reviewMs` is gone.
+- The review Task runs the thurstack review skill. thurview, and its `pr-review` flow, is not used.
 - The review Task records `verdict`, `confidence` and `findings`, not `head`, `summaryUrl` or
   `report`.
 - `forge.maxCallsPerMinute` and `review.page` are not carried over.
