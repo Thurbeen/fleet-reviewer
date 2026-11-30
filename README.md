@@ -1,5 +1,11 @@
 # fleet-reviewer
 
+> [!IMPORTANT]
+> **Deprecated: use [thurstack](https://github.com/Thurbeen/thurstack).** Its Fleet plugin
+> serves the same `ReviewSource` and `Review` kinds, and its review Tasks run the thurstack
+> review skill. This repository gets no new features. [Moving to thurstack](#moving-to-thurstack)
+> lists the steps and the field changes.
+
 A [Fleet](https://github.com/Thurbeen/fleet) plugin that finds the open pull and merge
 requests of chosen repositories, or only those that request one user's review, and starts
 one review Task per change, kept until the change merges or closes. A new push amends it.
@@ -8,7 +14,7 @@ thread per finding, and records a confidence from 1 to 5. With the thurview temp
 approve the head it reviewed at 5/5. It never merges. A generic brief is the default;
 [thurview](https://github.com/Thurbeen/thurview)'s `pr-review` flow is an optional template.
 
-**Status: implemented.** The design is in [docs/](docs/README.md)
+**Status: deprecated in favour of thurstack.** The design is in [docs/](docs/README.md)
 ([Thurbeen/fleet#351](https://github.com/Thurbeen/fleet/issues/351)). It runs on the
 Node.js already installed: no build, no package, no new binary.
 
@@ -74,6 +80,81 @@ review of `reviewer-login` with thurview, posts, and approves at 5/5:
 
 [Configuration](docs/configuration.md) explains each field, the credentials, and the
 [permission to post](docs/configuration.md#permission-to-post) a review session needs.
+
+## Moving to thurstack
+
+thurstack's plugin serves kinds with the same names, so Fleet cannot run both. Move one
+manager at a time:
+
+1. Delete every fleet-reviewer `ReviewSource`. Each `Review` deletes its Task, then itself.
+2. Wait until `fleet list review` is empty.
+3. Remove the `[plugins.fleet-reviewer]` entry from the manager's config.
+4. Check out thurstack and register its plugin, with Node.js 22.20 or later:
+
+   ```sh
+   git clone https://github.com/Thurbeen/thurstack /opt/fleet-plugins/thurstack
+   ```
+
+   ```toml
+   [plugins.thurstack]
+   program = "/usr/local/bin/node"
+   args = ["/opt/fleet-plugins/thurstack/plugin/src/plugin.ts"]
+   cwd = "/opt/fleet-plugins/thurstack"
+   tasks = "own"
+   envFrom = [{ name = "fleet-reviewer-tokens" }]
+   ```
+
+5. Apply each source again with the fields below.
+
+| fleet-reviewer | thurstack |
+| --- | --- |
+| `forge.kind` | `forge.listing` |
+| `forge.host`, `forge.apiUrl`, `forge.tokenEnv`, `forge.login` | the same |
+| `repositories[]` | the same; `url` is required |
+| `filters.drafts`, `filters.bots`, `filters.requestedReviewer` | the same |
+| `filters.staleAfterDays` | the same; set `14` to keep this plugin's default |
+| `filters.ownChanges`, `filters.deletedAuthors` | the same; set both to `false` to keep this plugin's default |
+| `filters.excludeAuthors`, `filters.onlyAuthors` | `filters.authors.exclude`, `filters.authors.only` |
+| `filters.requireLabels`, `filters.excludeLabels` | `filters.labels.require`, `filters.labels.exclude`; set `exclude: ["review:stop"]` to keep this plugin's default |
+| `review.taskConfig` | `taskConfig` |
+| `review.template` | `review.engine`: `generic` or `thurview` |
+| `review.output` | `review.post`: `post` is `true`, `report` is `false` |
+| `review.approveAt`, `review.guidance` | the same |
+| `dispatch.by` | the same |
+| `dispatch.maxActive` | `capacity.maxActive`; set `5` to keep this plugin's default |
+| `suspend`, `pollMs` | the same |
+
+The source above becomes:
+
+```json
+{
+  "apiVersion": "fleet/v1alpha1",
+  "kind": "ReviewSource",
+  "metadata": {"name": "app"},
+  "spec": {
+    "forge": {"listing": "gitlab", "host": "gitlab.example.com", "tokenEnv": "REVIEWER_TOKEN_A"},
+    "repositories": [{"project": "OWNER/app", "url": "https://gitlab.example.com/OWNER/app"}],
+    "filters": {"requestedReviewer": "reviewer-login", "ownChanges": false,
+                "deletedAuthors": false, "staleAfterDays": 14,
+                "labels": {"exclude": ["review:stop"]}},
+    "taskConfig": "review-gitlab",
+    "review": {"engine": "thurview", "approveAt": 5},
+    "capacity": {"maxActive": 5}
+  }
+}
+```
+
+thurstack keeps its own design where it differs:
+
+- A filter decides only whether a change gets a `Review`. A label added later does not stop a
+  running review; delete its Task to stop it.
+- A `Review` retires as soon as its change merges or closes. `retention.reviewMs` is gone.
+- The review Task records `verdict`, `confidence` and `findings`, not `head`, `summaryUrl` or
+  `report`.
+- `forge.maxCallsPerMinute` and `review.page` are not carried over.
+
+thurstack's [ReviewSource page](https://github.com/Thurbeen/thurstack/blob/main/docs/plugin/review-source.md)
+documents every field.
 
 ## Listing
 
