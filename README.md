@@ -87,8 +87,11 @@ thurstack's plugin serves kinds with the same names, so Fleet cannot run both. M
 manager at a time:
 
 1. Delete every fleet-reviewer `ReviewSource`. Each `Review` deletes its Task, then itself.
+
 2. Wait until `fleet list review` is empty.
+
 3. Remove the `[plugins.fleet-reviewer]` entry from the manager's config.
+
 4. Check out thurstack and register its plugin, with Node.js 22.20 or later:
 
    ```sh
