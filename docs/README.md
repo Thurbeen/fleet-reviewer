@@ -1,6 +1,7 @@
 # Design
 
-Status: implemented in `src/`. [Changes from the first draft](#changes-from-the-first-draft)
+Status: deprecated; use [thurstack](https://github.com/Thurbeen/thurstack), whose Fleet
+plugin serves the same kinds. Implemented in `src/`. [Changes from the first draft](#changes-from-the-first-draft)
 lists where the operator's request changed this design.
 
 fleet-reviewer is a [Fleet](https://github.com/Thurbeen/fleet) plugin. It finds the open
